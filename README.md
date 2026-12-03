@@ -1,5 +1,23 @@
 # mlb-data-pipeline
 
+## ひと目でわかる
+
+**MLB の選手成績（打球の速さ・走る速さ・守備・打撃と投球の成績など）を毎週自動で集めて点検し、誰でも無料でダウンロードできる場所に置いているプロジェクトです。** ほかの分析（勝率モデル、翌年の成績予想など）は、ここで作ったデータを土台にしています。
+
+- **データの置き場所**：[Hugging Face のデータセット yasumorishima/mlb-stats](https://huggingface.co/datasets/yasumorishima/mlb-stats)（2015 年以降の MLB、表ごとのファイル）
+- **見るだけなら**：[Looker Studio のダッシュボード](https://lookerstudio.google.com/reporting/9c1d9fa2-c796-45a0-85de-633a888c4fd9) / [Tableau Public 版](https://public.tableau.com/app/profile/y.m7878/viz/MLBScoutingDashboard/1)
+- **大事にしていること**：点検に通らなかった表は公開しません（古いまま残し、実行を赤にして知らせます）。すべて無料のサービスだけで動いています。
+
+![データの流れ：Savant と MLB Stats API → 毎週の自動取得 → 点検 → Hugging Face → 分析用の表 → ダッシュボード](docs/images/readme_flow_ja.png)
+
+このデータで分かることの例：2023 年のルール変更のあと、MLB の盗塁は大きく増えました。
+
+![2023 年から盗塁が約 1.4 倍に増えた（MLB 全体、1 チーム 1 試合あたり）](docs/images/readme_steals_ja.gif)
+
+<sub>2 枚とも `docs/make_readme_figs.py` が描いています。盗塁の図は Hugging Face の公開データ（リビジョン `fe783d2` に固定）の `statsapi_batting` / `statsapi_pitching` から集計し、数字は手で打っていません。</sub>
+
+---
+
 **MLB shared data pipeline.** Fetches from Baseball Savant / the MLB Stats API (and, frozen, FanGraphs) and publishes Parquet to a public Hugging Face Dataset.
 
 > **Status:** 実行基盤は **GitHub Actions（ubuntu-latest, 週次）**、データ正本は **Hugging Face Dataset [yasumorishima/mlb-stats](https://huggingface.co/datasets/yasumorishima/mlb-stats)**。旧 BigQuery 保存先 `mlb_shared` と RPi5 SSD は退役済み（経緯は [docs/history.md](docs/history.md)）。
