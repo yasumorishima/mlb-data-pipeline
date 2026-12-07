@@ -371,3 +371,23 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/weekly_refresh.yml/enable"
+
+  report:
+    # Says in an issue whether a failure needs the owner (temporary or not), and closes that
+    # issue when a later run succeeds. It never changes this run's result.
+    needs: [refresh]
+    if: always() && github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/scripts
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          NEEDS: ${{ toJSON(needs) }}
+        run: python3 .github/scripts/ci_report.py
