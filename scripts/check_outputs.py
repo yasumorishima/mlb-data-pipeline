@@ -162,10 +162,10 @@ def _published_seasons(table: str) -> set[int] | None:
     guard nothing on exactly the weeks something is already wrong.
     """
     import http.client
-    import io
     import urllib.error
     import urllib.request
 
+    import pyarrow as pa
     import pyarrow.parquet as pq
 
     # A blip on Hugging Face would otherwise cost that table the week, so
@@ -192,7 +192,15 @@ def _published_seasons(table: str) -> set[int] | None:
             last = e
             continue
         try:
-            col = pq.read_table(io.BytesIO(data), columns=["season"]).column("season")
+            # pa.BufferReader, not io.BytesIO: a Python file object handed
+            # to Arrow is released on one of its worker threads, which needs
+            # the GIL. When that happens after the interpreter has finalised,
+            # Python 3.12 kills the thread inside a destructor and the
+            # process aborts (exit 134, runs 40275703412 and 47789254308);
+            # Python 3.13 parks the thread and the process never exits
+            # (seen in cloud 2026-12-07, gdb: PyReadableFile::~PyReadableFile
+            # -> PyGILState_Ensure). A BufferReader is Arrow's own object.
+            col = pq.read_table(pa.BufferReader(data), columns=["season"]).column("season")
         except Exception as e:
             last = SeasonCheckError(f"published {table} is not a parquet with a "
                                     f"season column ({e})")
@@ -394,5 +402,25 @@ def main() -> int:
     return 0
 
 
+def _exit(code: int) -> None:
+    """Leave with ``code`` without running the interpreter's teardown.
+
+    Twice (2026-10-26 run 40275703412, 2026-12-07 run 47789254308) the audit
+    printed its verdict, main() returned 0, and the process then aborted
+    while the interpreter was shutting down ("terminate called without an
+    active exception", exit 134). The known cause is removed in
+    _published_seasons (see the BufferReader comment); this keeps any other
+    library's teardown from overruling the verdict the same way. The step
+    went red on a verdict of "everything is fine" and dbt Marts was
+    skipped that week. The verdict is main()'s return value; nothing after
+    it is part of the audit, so hand that value to the OS directly.
+    An exception inside main() never reaches this and still ends as a
+    traceback with a non-zero exit.
+    """
+    sys.stdout.flush()
+    sys.stderr.flush()
+    os._exit(code)
+
+
 if __name__ == "__main__":
-    sys.exit(main())
+    _exit(main())

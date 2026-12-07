@@ -715,6 +715,46 @@ def test_the_card_declares_one_configuration_per_table():
         assert "*" not in files, name + " uses a glob"
 
 
+def _script(*args: str, code: str | None = None):
+    import subprocess
+    cmd = [sys.executable] + (["-c", code] if code else
+                              [str(ROOT / "scripts" / "check_outputs.py"), *args])
+    env = dict(os.environ, PYTHONPATH=str(ROOT / "scripts"))
+    # The workflow sets PYTHONUNBUFFERED=1; with it nothing is ever buffered
+    # and a missing flush would go unnoticed here.
+    env.pop("PYTHONUNBUFFERED", None)
+    return subprocess.run(cmd, capture_output=True, text=True, env=env, timeout=120)
+
+
+def test_the_exit_code_is_the_verdict_and_output_is_not_lost():
+    # _exit skips the interpreter teardown (the exit-134 abort of 2026-10-26
+    # and 2026-12-07 happened there, after a passing verdict). It must hand
+    # over exactly the code it was given and lose no buffered output: stdout
+    # is a pipe here, so it is block-buffered like in a redirected run.
+    for want in (0, 1, 3):
+        r = _script(code="import sys, check_outputs as C\n"
+                         "print('verdict line')\n"
+                         "print('err line', file=sys.stderr)\n"
+                         f"C._exit({want})")
+        assert r.returncode == want, (want, r.returncode, r.stderr)
+        assert r.stdout == "verdict line\n", r.stdout
+        assert "err line" in r.stderr, r.stderr
+
+
+def test_the_script_itself_fails_on_a_failed_audit_and_on_a_crash():
+    # Through the real entry point, no network needed: an unknown step is a
+    # failure (exit 1), and an exception inside main() is still a traceback
+    # with a non-zero exit, not a clean 0.
+    r = _script("--steps", "nonsense")
+    assert r.returncode == 1, (r.returncode, r.stdout, r.stderr)
+    r = _script("--steps", "all", "--today", "not-a-date")
+    assert r.returncode not in (0, 134), (r.returncode, r.stderr)
+    assert "Traceback" in r.stderr, r.stderr
+    src = (ROOT / "scripts" / "check_outputs.py").read_text()
+    assert src.rstrip().endswith('if __name__ == "__main__":\n    _exit(main())'), \
+        "the entry point must pass main()'s verdict to _exit"
+
+
 def _standalone() -> int:
     tests = [(name, obj) for name, obj in sorted(globals().items())
              if name.startswith("test_") and callable(obj)]
