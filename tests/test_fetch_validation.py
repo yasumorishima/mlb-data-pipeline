@@ -69,6 +69,9 @@ def _reset() -> None:
     for d in (_TMP / "pq", DATA):
         shutil.rmtree(d, ignore_errors=True)
     DATA.mkdir(parents=True)
+    # config reads MLB_PARQUET_ROOT at import; another test file may have
+    # imported it first (one pytest process), so point it here explicitly.
+    config.PARQUET_ROOT = _TMP / "pq"
     for mod in (config, sv, fr, fg):
         if hasattr(mod, "DATA_DIR"):
             mod.DATA_DIR = DATA
