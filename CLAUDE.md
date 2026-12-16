@@ -24,7 +24,7 @@ The owner starts a session with just 「続き」/「つづきから」.
 - `analysis/` and `forecast/`: pre-registered decision tests (`PREREG.md` → frozen code md5 → `RESULTS.md`).
 
 ## Non-negotiable discipline
-1. **Free only (ABSOLUTE).** No paid DWH, BI, LLM API or hosting; nothing that moves to billing automatically. The BigQuery project must stay without a billing account. Never write "it would only cost a few dollars" as an option.
+1. **Free only.** No paid DWH, BI, LLM API or hosting; nothing that moves to billing automatically. The BigQuery project must stay without a billing account. Never write "it would only cost a few dollars" as an option.
 2. **Never publish a table that failed validation.** Keep the order: fetch (each step `!cancelled()`) → audit (`continue-on-error`) → upload only `ok_tables.txt` → a final step turns the run red. Do not make a fetch step `continue-on-error` to get green, do not widen `KNOWN_UNREACHABLE`, do not use `allow_lost_seasons` / `allow_statsapi_shrink` without a measured reason written in the PR.
 3. **Contracts stay enforced** on every mart; a type change goes through the contract, not around it. Every new mart gets an independent recomputation test (see `dbt/tests/assert_*_recomputed.sql`) and must pass on both DuckDB and BigQuery.
 4. **Pre-register, then run once.** Definitions, thresholds, frozen md5s and the test revision go into `PREREG.md` (and `Amendments`) **before** any outcome is read. Never change frozen code (`analysis/*/pairs.py`, `forecast/team_wins/*.py`, `pred_2026.csv` …) after a result is seen. Readings use the registered words only ("better / worse / indistinguishable"); "indistinguishable" is not "no difference".
