@@ -41,17 +41,16 @@ on:
 # RPi5 SSD retired 2026-05-29 -> HF is the canonical store). No GCP needed.
 #
 # Known limitation: the FanGraphs tables (fg_batting / fg_pitching /
-# fg_pitcher_plus) return 403 from this runner. That step is
+# fg_pitcher_plus) can no longer be fetched. That step is
 # continue-on-error so the Savant tables still refresh weekly; the fg_*
 # files on HF remain the 2026-04 rescued snapshot, which ends with the
 # 2025 season. scripts/check_outputs.py reports them every run and the
 # exemption expires, so this cannot quietly become permanent.
 #
-# The cause is the address, not the client: pybaseball sets no
-# User-Agent, so it sends the honest python-requests default, and it
-# still got 403 for all 12 seasons on run 35565978836 (2026-09-21). The
-# same request from a residential line returns 200 (measured
-# 2026-09-23). park_factors is no longer a FanGraphs table - it moved to
+# Until 2026-10-26 the runner got 403 (its address was refused). Since
+# 2026-11-02 the old leaderboard address mostly answers, but redirects to a
+# new page without the table pybaseball 2.2.7 reads, so every season has 0
+# rows (docs/history.md). park_factors is no longer a FanGraphs table - it moved to
 # Baseball Savant in savant-extras 0.5.0 - so it refreshes weekly like
 # the rest and its step is not excused.
 permissions:
@@ -149,7 +148,7 @@ jobs:
       # fine. The audit and upload steps decide what gets published.
       # ================================================================
       # FanGraphs (batting + pitching + pitcher plus)
-      # continue-on-error: FanGraphs 403s datacenter IPs (see header note)
+      # continue-on-error: the page pybaseball reads is gone (see header note)
       # ================================================================
       - name: Fetch FanGraphs
         if: ${{ !cancelled() && (contains(steps.steps.outputs.steps, 'all') || contains(steps.steps.outputs.steps, 'fangraphs')) }}

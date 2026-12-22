@@ -68,18 +68,21 @@ ALL_STEPS = ["fangraphs", "savant", "fielding", "park", "statsapi"]
 # and either lifts the entry or moves the date. A permanent green exemption
 # is the same disease this script exists to cure.
 _FG_REASON = (
-    "FanGraphs blocks datacenter addresses. Measured on GitHub Actions run "
-    "35565978836 (2026-09-21): pybaseball, which sets no User-Agent and so "
-    "sends the honest python-requests default, got 403 for all 12 seasons. "
-    "The same request from a residential line returns 200 (measured "
-    "2026-09-23), so this is the network, not the client."
+    "FanGraphs no longer serves the page pybaseball 2.2.7 reads. From "
+    "2026-11-02 most weekly runs got an answer without a table (0 rows for "
+    "every season; last seen on run 50745694652, 2026-12-21). Measured "
+    "2026-12-22 from another datacenter address with the python-requests "
+    "default: leaders-legacy.aspx redirects (308) to /leaders/major-league, "
+    "which has no such table. Before that the runner got 403 for every "
+    "season (runs of 2026-09-21 to 2026-10-26, and again 2026-11-30). "
+    "statsapi_batting / statsapi_pitching carry the same measures."
 )
 KNOWN_UNREACHABLE: dict[str, str] = {
     "fg_batting": _FG_REASON,
     "fg_pitching": _FG_REASON,
     "fg_pitcher_plus": _FG_REASON,
 }
-RECHECK_AFTER = dt.date(2027, 3, 31)
+RECHECK_AFTER = dt.date(2027, 6, 30)
 
 
 def _selected_steps(raw: str) -> list[str] | None:

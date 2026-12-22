@@ -61,6 +61,16 @@ for _pt in PITCH_TYPES:
     PLUS_PER_PITCH.extend([f"Stf+ {_pt}", f"Loc+ {_pt}", f"Pit+ {_pt}"])
 
 
+def _season(func, year: int, qual: int) -> pd.DataFrame:
+    """One season, or an error. FanGraphs answers the old leaderboard address
+    with a page pybaseball finds no table in (since 2026-11-02): an empty
+    frame, not an exception, which used to be logged as "Saved (0 rows)"."""
+    df = fetch_with_retry(func, year, year, qual=qual)
+    if df is None or len(df) == 0:
+        raise RuntimeError("0 rows: the page answered but held no table")
+    return df
+
+
 # =====================================================================
 # Batting
 # =====================================================================
@@ -73,7 +83,7 @@ def fetch_batting(
     frames = []
     for year in range(start, end + 1):
         try:
-            df = fetch_with_retry(pb.batting_stats, year, year, qual=50)
+            df = _season(pb.batting_stats, year, qual=50)
             df["Season"] = year
             frames.append(df)
             time.sleep(2)
@@ -112,7 +122,7 @@ def fetch_pitching(
     frames = []
     for year in range(start, end + 1):
         try:
-            df = fetch_with_retry(pb.pitching_stats, year, year, qual=30)
+            df = _season(pb.pitching_stats, year, qual=30)
             df["Season"] = year
             frames.append(df)
             time.sleep(2)
@@ -148,12 +158,9 @@ def fetch_pitcher_plus(
     frames = []
     for year in range(max(start, 2020), end + 1):
         try:
-            df = fetch_with_retry(pb.pitching_stats, year, year, qual=30)
+            df = _season(pb.pitching_stats, year, qual=30)
         except Exception as e:
             print(f"  [{year}] skipped: {e}")
-            continue
-
-        if df is None or len(df) == 0:
             continue
 
         # Extract IDfg + name + overall plus + per-pitch plus
