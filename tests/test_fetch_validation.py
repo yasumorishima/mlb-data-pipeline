@@ -20,6 +20,8 @@ tests/test_check_outputs.py.
 
 from __future__ import annotations
 
+import contextlib
+import io
 import os
 import re
 import shutil
@@ -214,6 +216,28 @@ def test_fangraphs_failed_table_is_not_written_others_are():
 
 
 # ---------------------------------------------------------------- Workflow
+def test_fangraphs_empty_page_is_reported_not_saved():
+    # What FanGraphs has returned since 2026-11-02: 200 and no table.
+    _reset()
+    empty = lambda *a, **k: pd.DataFrame(columns=["IDfg"])  # noqa: E731
+    saved = {n: getattr(fg.pb, n, None) for n in ("batting_stats", "pitching_stats")}
+    fg.pb.batting_stats = fg.pb.pitching_stats = empty
+    out = io.StringIO()
+    try:
+        with contextlib.redirect_stdout(out):
+            frames = [fg.fetch_batting(2024, 2025), fg.fetch_pitching(2024, 2025),
+                      fg.fetch_pitcher_plus(2024, 2025)]
+    finally:
+        for n, f in saved.items():
+            if f is None:
+                delattr(fg.pb, n)
+            else:
+                setattr(fg.pb, n, f)
+    assert all(len(f) == 0 for f in frames)
+    assert out.getvalue().count("skipped: 0 rows") == 6, out.getvalue()
+    assert "Saved" not in out.getvalue() and not list(DATA.glob("*.csv"))
+
+
 def test_every_fetch_step_runs_unless_cancelled():
     text = WORKFLOW.read_text(encoding="utf-8")
     steps = re.findall(r"- name: (Fetch [^\n]+)\n((?:        [^\n]*\n)+)", text)

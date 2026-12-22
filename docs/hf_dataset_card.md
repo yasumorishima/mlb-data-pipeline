@@ -117,14 +117,18 @@ pipeline commit, and the revision of this dataset they were built from. Rows for
 
 ### Why the three FanGraphs tables are frozen
 
-FanGraphs refuses the GitHub Actions runner. The cause is the **address**,
-not the client: pybaseball sets no `User-Agent`, so it sends the honest
+The leaderboard page pybaseball reads is gone. Since 2026-11-02 its address
+redirects to a new page without that table, so the weekly job gets 0 rows for
+every season (measured 2026-12-22; the job runs weekly and still tries).
+
+Before that, FanGraphs refused the GitHub Actions runner by **address**,
+not by client: pybaseball sets no `User-Agent`, so it sends the honest
 `python-requests` default, and it still got HTTP 403 for all 12 seasons on
 [run 35565978836](https://github.com/yasumorishima/mlb-data-pipeline/actions/runs/35565978836)
-(2026-09-21). The same request from a home connection returns 200.
+(2026-09-21). The same request from a home connection returned 200.
 
-There is a second, separate layer that is easy to confuse with it: a client
-claiming to be a browser gets 403 with `cf-mitigated: challenge` from
+There was a second, separate layer that is easy to confuse with it: a client
+claiming to be a browser got 403 with `cf-mitigated: challenge` from
 *anywhere*, including a residential line. Measured 2026-09-23.
 
 So these three tables hold a rescue snapshot taken in 2026-04, which ends

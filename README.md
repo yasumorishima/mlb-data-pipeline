@@ -24,7 +24,7 @@
 
 > **Known limitation:** FanGraphs 由来の `fg_batting` / `fg_pitching` / `fg_pitcher_plus` は取得できず、
 > HF 上は **2026-04 救出スナップショット（2025 シーズンまで）の静的保持**。
-> GitHub Actions の runner からは FanGraphs が 403 を返す（遮断の実測と `park_factors` を Savant へ移した経緯は [docs/history.md](docs/history.md)）。
+> 2026-10 までは runner に 403、2026-11 以降は旧ページが新しいページへ転送され、`pybaseball` が読む表が無い（実測と `park_factors` を Savant へ移した経緯は [docs/history.md](docs/history.md)）。
 > **代わりに `statsapi_batting` / `statsapi_pitching`（MLB Stats API・キー不要・2026-09-23 新設）が wOBA / wRC+ / WAR / FIP / xFIP を 2026 まで週次で持つ**（FanGraphs の表ではない。差の実測はデータセットカード参照）。
 >
 > 🔴 **毎回 `scripts/check_outputs.py` がテーブルごとの行数を job summary に出し、
