@@ -140,6 +140,15 @@ kept; its pairs sit mostly in the low bins. Correlations, same batter:
   -0.00074 (95 % bootstrap over batters: -0.00148 to about 0); both minus
   wOBA is -0.00083 (-0.00138 to -0.00030). Adding sprint speed does not help
   (0.02383). One split, so read the size of the gain loosely.
+<!-- 2026 check: batters -->
+- The same fits on the next season's pairs, 2025 to 2026 (231 pairs, registered
+  before the run, scored once on 2026-12-22): MAE of next season's wOBA constant 0.02465, last wOBA 0.02295, last xwOBA 0.02258, wOBA + xwOBA 0.02258.
+  last xwOBA minus last wOBA -0.00036 (-0.00145 to +0.00070): indistinguishable;
+  wOBA + xwOBA minus last wOBA -0.00036 (-0.00115 to +0.00042): indistinguishable.
+  One season can hardly show differences of the size above, so this
+  neither confirms nor overturns them. Details:
+  [RESULTS_2026.md](../analysis/process_reliability/RESULTS_2026.md).
+<!-- 2026 check: batters -->
 
 ## Result vs process for pitchers
 
@@ -180,6 +189,16 @@ two low bins (233 of 1,228 and 156 of 1,325). Correlations, same pitcher:
   training fit, last ERA gets a weight near zero (slightly negative) once
   FIP or xERA is in. The chart's intervals are against the constant. One
   split, so read the size of the gain loosely.
+<!-- 2026 check: pitchers -->
+- The same fits on the next season's pairs, 2025 to 2026 (359 pairs, registered
+  before the run, scored once on 2026-12-22): MAE of next season's ERA constant 0.919, last ERA 0.903, FIP 0.891, xERA 0.883, K-BB% 0.905.
+  FIP minus last ERA -0.012 (-0.036 to +0.011): indistinguishable;
+  xERA minus last ERA -0.019 (-0.044 to +0.005): indistinguishable;
+  K-BB% minus last ERA +0.002 (-0.033 to +0.037): indistinguishable.
+  One season can hardly show differences of the size above, so this
+  neither confirms nor overturns them. Details:
+  [RESULTS_2026.md](../analysis/process_reliability/RESULTS_2026.md).
+<!-- 2026 check: pitchers -->
 
 ![FIP, xERA or K-BB% each predict next season's ERA better than ERA does](../docs/images/pitcher_process_3_en.png)
 
