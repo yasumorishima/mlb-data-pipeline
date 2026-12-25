@@ -67,6 +67,18 @@ def _frame(y0: int, y1: int, extra: dict | None = None, per: int = 12) -> pd.Dat
     return pd.DataFrame(rows)
 
 
+def _oaa_frame(y0: int, y1: int, drop: tuple[int, int] | None = None) -> pd.DataFrame:
+    """Two fielders per position and season; ``drop`` = one (season, position)."""
+    rows, pid = [], 0
+    for y in range(y0, y1 + 1):
+        for pos in range(3, 10):
+            for _ in range(2):
+                pid += 1
+                if (y, pos) != drop:
+                    rows.append({"player_id": pid, "season": y, "position": pos})
+    return pd.DataFrame(rows)
+
+
 def _reset() -> None:
     for d in (_TMP / "pq", DATA):
         shutil.rmtree(d, ignore_errors=True)
@@ -154,7 +166,7 @@ def test_savant_arsenal_losing_its_own_seasons_still_fails():
 
 
 # ---------------------------------------------------------------- Fielding
-def _run_fielding(first: dict[str, int]):
+def _run_fielding(first: dict[str, int], oaa_drop: tuple[int, int] | None = None):
     _reset()
     saved = (fr.fetch_sprint_speed, fr.fetch_oaa, fr.fetch_catcher)
 
@@ -163,7 +175,8 @@ def _run_fielding(first: dict[str, int]):
                {"sprint_speed": 27.0}).to_csv(DATA / "sprint_speed.csv", index=False)
 
     def oaa(start, end):
-        _frame(max(first.get("oaa", 2016), start), end).to_csv(DATA / "oaa.csv", index=False)
+        _oaa_frame(max(first.get("oaa", 2016), start), end, oaa_drop).to_csv(
+            DATA / "oaa.csv", index=False)
         (_frame(max(2016, start), end, {"team_name": "X", "total_oaa": 1})
          .drop(columns="player_id").to_csv(DATA / "oaa_team.csv", index=False))
 
@@ -187,6 +200,14 @@ def test_fielding_failed_table_is_not_written_others_are():
     rc = _run_fielding({"catcher": 2020})
     assert rc == 1, rc
     assert _written() == ["oaa", "oaa_team", "sprint_speed"], _written()
+
+
+def test_oaa_missing_one_position_is_not_published():
+    # One failed position-year leaves 12 rows in the season, enough for
+    # validate_dataframe, but the team totals would be short.
+    rc = _run_fielding({}, oaa_drop=(2023, 6))
+    assert rc == 1, rc
+    assert _written() == ["catcher", "sprint_speed"], _written()
 
 
 # ---------------------------------------------------------------- FanGraphs
@@ -302,7 +323,7 @@ def test_fielding_only_flag_does_not_write_a_stale_csv():
     saved = fr.fetch_oaa
 
     def oaa(start, end):
-        _frame(max(2016, start), end).to_csv(DATA / "oaa.csv", index=False)
+        _oaa_frame(max(2016, start), end).to_csv(DATA / "oaa.csv", index=False)
         (_frame(max(2016, start), end, {"team_name": "X", "total_oaa": 1})
          .drop(columns="player_id").to_csv(DATA / "oaa_team.csv", index=False))
 
