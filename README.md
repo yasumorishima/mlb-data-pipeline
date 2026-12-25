@@ -68,7 +68,7 @@ Rows は 2026-09-23 の run `35864013558` の実測（全季節の合計）。
 | `sprint_speed` | Savant | 6,665 | Sprint speed (2015+) |
 | `oaa` | Savant | 2,976 | Outs Above Average by position (2016+) |
 | `oaa_team` | Savant | 330 | Team-level OAA aggregate |
-| `catcher` | Savant | 952 | Pop time (2015+) + framing (`fr_*`, 2015-2017 only: the pybaseball call fails for 2018 on) |
+| `catcher` | Savant | 952 | Pop time (2015+) + framing (`fr_*`, 2015+; `fr_n_called_pitches` up to 2017, `fr_n_pitches` = all pitches received from 2018) |
 | `park_factors` | Savant | 360 | Ballpark factors, 1yr + 3yr windows (2015-2026, 12 × 30) |
 | `statsapi_batting` | MLB Stats API | 12,100 | Season batting + sabermetrics (wOBA, wRAA, wRC, wRC+, WAR), all players, 2015+ |
 | `statsapi_pitching` | MLB Stats API | 9,832 | Season pitching + sabermetrics (FIP, xFIP, FIP-, ERA-, WAR), all players, 2015+ |

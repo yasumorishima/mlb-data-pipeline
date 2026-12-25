@@ -20,10 +20,12 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import io
 import time
 from pathlib import Path
 
 import pandas as pd
+import requests
 
 from config import (
     mark_failed_validation,
@@ -194,6 +196,56 @@ def _aggregate_team_oaa(df: pd.DataFrame) -> pd.DataFrame:
 # =====================================================================
 # Catcher
 # =====================================================================
+FRAMING_URL = ("https://baseballsavant.mlb.com/leaderboard/catcher-framing"
+               "?type=catcher&seasonStart={y}&seasonEnd={y}&team=&min=q&csv=true")
+FRAMING_ZONES = (11, 12, 13, 14, 16, 17, 18, 19)
+
+
+def parse_framing_csv(text: str, year: int) -> pd.DataFrame:
+    """Savant's current framing CSV under the column names of the old one.
+
+    Rates arrive as fractions and are stored in percent, as before.
+    ``pitches`` (all pitches received) is not the old ``n_called_pitches``
+    (called pitches in the shadow zone), so it gets its own column.
+    """
+    if not text.lstrip("\ufeff").startswith('"id"'):
+        raise ValueError("not the framing CSV")
+    raw = pd.read_csv(io.StringIO(text.lstrip("\ufeff")))
+    if raw.empty:
+        raise ValueError("no catchers")
+    if raw["rv_tot"].isna().all():
+        raise ValueError("no framing runs")
+    names = raw["name"].str.split(",", n=1, expand=True)
+    out = pd.DataFrame({
+        "last_name": names[0].str.strip(), "first_name": names[1].str.strip(),
+        "player_id": raw["id"], "year": year, "n_pitches": raw["pitches"],
+        "runs_extra_strikes": raw["rv_tot"].round(1),
+        "strike_rate": (raw["pct_tot"] * 100).round(1),
+    })
+    for z in FRAMING_ZONES:
+        out[f"strike_rate_{z}"] = (raw[f"pct_{z}"] * 100).round(1)
+    return out
+
+
+def fetch_framing(year: int) -> pd.DataFrame:
+    """Up to 2017 through pybaseball; its URL returns a web page from 2018 on.
+    The current address has no runs before 2018, so both are needed."""
+    if year < 2018:
+        from pybaseball import statcast_catcher_framing
+        return statcast_catcher_framing(year, min_called_p="q")
+    res = requests.get(FRAMING_URL.format(y=year), timeout=60)
+    res.raise_for_status()
+    return parse_framing_csv(res.content.decode("utf-8"), year)
+
+
+def _same_framing(a: pd.DataFrame, b: pd.DataFrame) -> bool:
+    """Savant ignores parameters it does not know and answers with another season."""
+    cols = ["player_id", "runs_extra_strikes", "strike_rate"]
+    if not (set(cols) <= set(a) and set(cols) <= set(b)):
+        return False
+    return a[cols].reset_index(drop=True).equals(b[cols].reset_index(drop=True))
+
+
 def fetch_catcher(start=START_SEASON, end=END_SEASON) -> pd.DataFrame:
     from pybaseball import statcast_catcher_poptime
 
@@ -217,14 +269,14 @@ def fetch_catcher(start=START_SEASON, end=END_SEASON) -> pd.DataFrame:
 
         # Framing (best-effort)
         try:
-            from pybaseball import statcast_catcher_framing
-            fr = statcast_catcher_framing(year, min_called_p="q")
-            if fr is not None and len(fr) > 0:
-                fr["season"] = year
-                framing_frames.append(fr)
-                print(f"  [{year}] framing: {len(fr)} catchers")
+            fr = fetch_with_retry(fetch_framing, year)
+            if any(_same_framing(fr, f) for f in framing_frames):
+                raise ValueError("same table as another season (year ignored?)")
+            fr["season"] = year
+            framing_frames.append(fr)
+            print(f"  [{year}] framing: {len(fr)} catchers")
         except Exception as e:
-            print(f"  [{year}] framing skipped (known issue): {type(e).__name__}")
+            print(f"  [{year}] framing skipped: {type(e).__name__}: {e}")
             framing_missing.append(year)
         time.sleep(2)
 
