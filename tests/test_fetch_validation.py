@@ -210,6 +210,44 @@ def test_oaa_missing_one_position_is_not_published():
     assert _written() == ["catcher", "sprint_speed"], _written()
 
 
+FRAMING_CSV = ('\ufeff"id","name","pitches","rv_tot","pct_tot",'
+               + ",".join(f'"rv_{z}","pct_{z}"' for z in fr.FRAMING_ZONES)
+               + '\n657136,"Wong, Connor",7226,{rv},0.4546' + ",-2,0.125" * 8 + "\n")
+
+
+def test_framing_csv_keeps_the_old_names_and_units():
+    row = fr.parse_framing_csv(FRAMING_CSV.format(rv="-8.2287"), 2024).iloc[0]
+    assert (row["last_name"], row["first_name"], row["year"]) == ("Wong", "Connor", 2024)
+    assert (row["runs_extra_strikes"], row["strike_rate"], row["strike_rate_19"]) == (-8.2, 45.5, 12.5)
+    assert row["n_pitches"] == 7226 and "n_called_pitches" not in row
+
+
+def test_framing_web_page_or_empty_runs_is_refused():
+    for bad in ("<!DOCTYPE html>\n<html>", FRAMING_CSV.format(rv="")):
+        try:
+            fr.parse_framing_csv(bad, 2024)
+        except ValueError:
+            continue
+        raise AssertionError(bad[:30])
+
+
+def test_framing_of_another_season_is_not_stored():
+    import pybaseball
+    _reset()
+    saved = (pybaseball.statcast_catcher_poptime, fr.fetch_framing, fr.time.sleep, config.time.sleep)
+    try:
+        pybaseball.statcast_catcher_poptime = lambda y, min_2b_att: pd.DataFrame(
+            {"entity_id": [657136], "pop_2b_sba": [1.95]})
+        fr.fetch_framing = lambda y: fr.parse_framing_csv(
+            FRAMING_CSV.format(rv="5.0" if y == 2023 else "-8.2"), y)
+        fr.time.sleep = config.time.sleep = lambda s: None
+        df = fr.fetch_catcher(2023, 2025)
+    finally:
+        (pybaseball.statcast_catcher_poptime, fr.fetch_framing, fr.time.sleep, config.time.sleep) = saved
+    assert df.set_index("season")["fr_runs_extra_strikes"].notna().to_dict() == {
+        2023: True, 2024: True, 2025: False}
+
+
 # ---------------------------------------------------------------- FanGraphs
 def _run_fangraphs(bat_first: int | None):
     _reset()
