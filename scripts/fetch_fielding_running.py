@@ -111,15 +111,32 @@ def fetch_sprint_speed(start=START_SEASON, end=END_SEASON) -> pd.DataFrame:
 # =====================================================================
 # OAA (by position + team aggregate)
 # =====================================================================
+OAA_POSITIONS = {3: "1B", 4: "2B", 5: "3B", 6: "SS", 7: "LF", 8: "CF", 9: "RF"}
+
+
+def missing_oaa_positions(df: pd.DataFrame, start: int, end: int) -> list[str]:
+    """Position-years absent from the OAA table, e.g. ["2023 SS"].
+
+    fetch_oaa skips a position whose request keeps failing. The other six
+    still give the season enough rows to pass validate_dataframe, so the
+    hole has to be looked for by position. Every season from 2016 has
+    qualified fielders at all seven.
+    """
+    if not {"season", "position"} <= set(df.columns):
+        return ["season/position column"]
+    have = set(zip(df["season"].astype(int), df["position"].astype(int)))
+    return [f"{year} {name}"
+            for year in range(max(start, MIN_YEAR_OAA), end + 1)
+            for pos, name in OAA_POSITIONS.items() if (year, pos) not in have]
+
+
 def fetch_oaa(start=START_SEASON, end=END_SEASON) -> pd.DataFrame:
     from pybaseball import statcast_outs_above_average
-
-    positions = {3: "1B", 4: "2B", 5: "3B", 6: "SS", 7: "LF", 8: "CF", 9: "RF"}
 
     print(f"OAA {max(start, MIN_YEAR_OAA)}-{end} ...")
     frames = []
     for year in range(max(start, MIN_YEAR_OAA), end + 1):
-        for pos, pos_name in positions.items():
+        for pos, pos_name in OAA_POSITIONS.items():
             try:
                 df = fetch_with_retry(
                     statcast_outs_above_average, year, pos, min_att="q",
@@ -183,6 +200,7 @@ def fetch_catcher(start=START_SEASON, end=END_SEASON) -> pd.DataFrame:
     print(f"Catcher stats {max(start, MIN_YEAR_CATCHER)}-{end} ...")
     poptime_frames = []
     framing_frames = []
+    framing_missing = []
 
     for year in range(max(start, MIN_YEAR_CATCHER), end + 1):
         # Pop time (primary)
@@ -207,7 +225,12 @@ def fetch_catcher(start=START_SEASON, end=END_SEASON) -> pd.DataFrame:
                 print(f"  [{year}] framing: {len(fr)} catchers")
         except Exception as e:
             print(f"  [{year}] framing skipped (known issue): {type(e).__name__}")
+            framing_missing.append(year)
         time.sleep(2)
+
+    if framing_missing:
+        print("  WARNING: no framing (fr_* columns stay empty) for "
+              f"{', '.join(map(str, framing_missing))}")
 
     # Merge
     poptime_df = pd.concat(poptime_frames, ignore_index=True) if poptime_frames else pd.DataFrame()
@@ -316,6 +339,12 @@ def main():
                                expected_years=(max(2016, yr_range[0]), yr_range[1]),
                                required_cols=["player_id", "season"]):
                 failed.append("oaa")
+            holes = missing_oaa_positions(_df, *yr_range)
+            if holes:
+                # The team totals are summed from the same rows, so they are
+                # short by the same positions.
+                print(f"  ❌ oaa: no rows for {', '.join(holes)}")
+                failed.extend(t for t in ("oaa", "oaa_team") if t not in failed)
         team_csv = DATA_DIR / "oaa_team.csv"
         if team_csv.exists():
             _df = pd.read_csv(team_csv)
@@ -323,7 +352,8 @@ def main():
             if not validate_dataframe(_df, "oaa_team",
                                expected_years=(max(2016, yr_range[0]), yr_range[1]),
                                required_cols=["team_name", "season", "total_oaa"]):
-                failed.append("oaa_team")
+                if "oaa_team" not in failed:
+                    failed.append("oaa_team")
     if run_all or args.catcher_only:
         catch_csv = DATA_DIR / "catcher.csv"
         if catch_csv.exists():
