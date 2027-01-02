@@ -51,27 +51,27 @@ Automation: .github/workflows/weekly_refresh.yml
 
 ## Tables
 
-Rows は 2026-09-23 の run `35864013558` の実測（全季節の合計）。
+Rows は 2026-12-28 の run `52249760218` の実測（全季節の合計。`fg_*` は静的なので変わらない）。
 
 | Table | Source | Rows | Description |
 |-------|--------|------|-------------|
 | `fg_batting` | FanGraphs | 5,703 (2015-2025 total) | Season batting stats (all columns, qual=50) |
 | `fg_pitching` | FanGraphs | 4,648 (2015-2025 total) | Season pitching stats (all columns, qual=30) |
 | `fg_pitcher_plus` | FanGraphs | 2,383 (2020-2025 total) | Stuff+/Location+/Pitching+ per pitch type (2020+) |
-| `sc_batter_exitvelo` | Savant | 5,668 | Exit velocity, barrel rate |
+| `sc_batter_exitvelo` | Savant | 5,673 | Exit velocity, barrel rate |
 | `sc_batter_expected` | Savant | 9,835 | xBA, xSLG, xwOBA |
-| `sc_pitcher_exitvelo` | Savant | 6,630 | Exit velocity against |
-| `sc_pitcher_expected` | Savant | 9,832 | xERA, xwOBA against |
-| `sc_pitcher_arsenal` | Savant | 17,401 | Per-pitch-type stats (2017+) |
-| `sc_bat_tracking` | Savant | 644 | Bat speed, swing tilt (2024+ Hawk-Eye) |
-| `sc_batted_ball` | Savant | 4,077 | Pull/oppo rates |
-| `sprint_speed` | Savant | 6,665 | Sprint speed (2015+) |
-| `oaa` | Savant | 2,976 | Outs Above Average by position (2016+) |
+| `sc_pitcher_exitvelo` | Savant | 6,641 | Exit velocity against |
+| `sc_pitcher_expected` | Savant | 9,836 | xERA, xwOBA against |
+| `sc_pitcher_arsenal` | Savant | 17,440 | Per-pitch-type stats (2017+) |
+| `sc_bat_tracking` | Savant | 650 | Bat speed, swing tilt (2024+ Hawk-Eye) |
+| `sc_batted_ball` | Savant | 4,082 | Pull/oppo rates |
+| `sprint_speed` | Savant | 6,671 | Sprint speed (2015+) |
+| `oaa` | Savant | 2,971 | Outs Above Average by position (2016+) |
 | `oaa_team` | Savant | 330 | Team-level OAA aggregate |
-| `catcher` | Savant | 952 | Pop time (2015+) + framing (`fr_*`, 2015+; `fr_n_called_pitches` up to 2017, `fr_n_pitches` = all pitches received from 2018) |
+| `catcher` | Savant | 959 | Pop time (2015+) + framing (`fr_*`, 2015+; `fr_n_called_pitches` up to 2017, `fr_n_pitches` = all pitches received from 2018) |
 | `park_factors` | Savant | 360 | Ballpark factors, 1yr + 3yr windows (2015-2026, 12 × 30) |
-| `statsapi_batting` | MLB Stats API | 12,100 | Season batting + sabermetrics (wOBA, wRAA, wRC, wRC+, WAR), all players, 2015+ |
-| `statsapi_pitching` | MLB Stats API | 9,832 | Season pitching + sabermetrics (FIP, xFIP, FIP-, ERA-, WAR), all players, 2015+ |
+| `statsapi_batting` | MLB Stats API | 12,101 | Season batting + sabermetrics (wOBA, wRAA, wRC, wRC+, WAR), all players, 2015+ |
+| `statsapi_pitching` | MLB Stats API | 9,836 | Season pitching + sabermetrics (FIP, xFIP, FIP-, ERA-, WAR), all players, 2015+ |
 | `statcast_pitches` | Savant | 6.8M+ | Full pitch-level data (2015-2025, 122 cols). **Not on Hugging Face**: manual run of `scripts/fetch_statcast_pitches.py` only, not part of the weekly refresh |
 
 Parquet mode writes statcast per-year (`statcast_pitches_2015.parquet` … `statcast_pitches_2025.parquet`); all other tables are single files. HF 上ではテーブル名のファイルがルート直下に置かれる（例: `fg_batting.parquet`）。
